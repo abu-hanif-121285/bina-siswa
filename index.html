@@ -1,0 +1,482 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bina Siswa - Penyimpanan Lokal</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+        body { font-family: 'Plus Jakarta Sans', sans-serif; scroll-behavior: smooth; }
+        .custom-scrollbar::-webkit-scrollbar { width: 4px; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
+        .tab-active { border-bottom: 3px solid #2563eb; color: #2563eb; }
+        .btn-hover { transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1); }
+        .btn-hover:active { transform: scale(0.95); }
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    </style>
+</head>
+<body class="bg-[#f8fafc] text-slate-800 min-h-screen">
+
+    <div id="app">
+        <!-- LOGIN SECTION -->
+        <div id="login-screen" class="min-h-screen flex items-center justify-center p-6 bg-gradient-to-br from-blue-50 to-indigo-100">
+            <div class="bg-white p-10 rounded-3xl shadow-2xl w-full max-w-md border border-white relative overflow-hidden">
+                <div class="relative">
+                    <div class="bg-blue-600 w-16 h-16 rounded-2xl flex items-center justify-center mb-6 shadow-xl shadow-blue-200">
+                        <i data-lucide="shield-check" class="text-white w-8 h-8"></i>
+                    </div>
+                    <h1 class="text-3xl font-extrabold text-slate-900 mb-2">Bina Siswa</h1>
+                    <p class="text-slate-500 mb-8 font-medium">Sistem Pencatatan Kasus Siswa</p>
+                    
+                    <form id="login-form" class="space-y-5">
+                        <div>
+                            <label class="block text-sm font-bold text-slate-700 mb-2">Password Akses</label>
+                            <div class="relative">
+                                <input type="password" id="password-input" placeholder="Masukkan password" 
+                                    class="w-full px-4 py-3.5 rounded-xl border border-slate-200 outline-none focus:ring-2 focus:ring-blue-500 transition-all pr-12 bg-slate-50">
+                                <button type="button" id="toggle-password-btn" class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-1">
+                                    <i id="toggle-icon" data-lucide="eye" class="w-5 h-5"></i>
+                                </button>
+                            </div>
+                        </div>
+                        <p id="login-error" class="text-red-500 text-xs font-bold hidden flex items-center gap-1">
+                            <i data-lucide="alert-circle" class="w-3 h-3"></i> Password salah!
+                        </p>
+                        <button type="submit" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-4 rounded-xl shadow-lg shadow-blue-100 btn-hover">
+                            Masuk ke Aplikasi
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- MAIN APP SECTION -->
+        <div id="main-screen" class="hidden pb-20">
+            <nav class="bg-white/80 backdrop-blur-md border-b sticky top-0 z-30 px-6 py-4 shadow-sm">
+                <div class="container mx-auto flex flex-col md:flex-row justify-between items-center gap-4">
+                    <div class="flex items-center gap-3">
+                        <div class="bg-blue-600 p-2 rounded-lg">
+                            <i data-lucide="graduation-cap" class="text-white w-5 h-5"></i>
+                        </div>
+                        <span class="font-extrabold text-xl tracking-tight text-slate-900">Bina Siswa</span>
+                    </div>
+                    
+                    <div class="flex items-center gap-4">
+                        <div class="flex gap-2">
+                            <button id="btn-export-excel" class="bg-emerald-50 text-emerald-600 px-4 py-2 rounded-xl hover:bg-emerald-100 border border-emerald-200 flex items-center gap-2 font-bold text-sm" title="Unduh Spreadsheet (Excel)">
+                                <i data-lucide="file-spreadsheet" class="w-4 h-4"></i>
+                                Ekspor Excel
+                            </button>
+                        </div>
+                        <select id="year-select" class="bg-slate-100 px-4 py-2 rounded-xl border border-slate-200 text-sm font-bold outline-none text-slate-700"></select>
+                        <button id="logout-btn" class="text-slate-500 hover:text-red-600 transition-all font-bold text-sm px-4 py-2 rounded-xl border border-slate-200">
+                            <i data-lucide="power" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                </div>
+            </nav>
+
+            <main class="container mx-auto px-4 py-8 max-w-7xl">
+                <div class="flex gap-8 border-b border-slate-200 mb-10 overflow-x-auto no-scrollbar">
+                    <button id="tab-input" class="pb-4 px-2 font-bold text-sm tab-active flex items-center gap-2">
+                        <i data-lucide="edit-3" class="w-4 h-4"></i> Input & Rombel
+                    </button>
+                    <button id="tab-dashboard" class="pb-4 px-2 font-bold text-sm text-slate-400 hover:text-slate-600 flex items-center gap-2">
+                        <i data-lucide="layout-dashboard" class="w-4 h-4"></i> Statistik
+                    </button>
+                </div>
+
+                <div id="section-input" class="space-y-10">
+                    <section>
+                        <h2 class="text-sm font-black text-slate-400 uppercase tracking-[0.2em] mb-5">Pilih Tingkat & Rombel</h2>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                            <div id="class-buttons" class="flex flex-wrap gap-2"></div>
+                            <div id="rombel-container" class="space-y-3 hidden">
+                                <div id="rombel-buttons" class="flex flex-wrap gap-2"></div>
+                            </div>
+                        </div>
+                    </section>
+
+                    <div id="content-area" class="hidden">
+                        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+                            <!-- Siswa -->
+                            <div class="lg:col-span-4 space-y-6">
+                                <div class="bg-white p-6 rounded-3xl shadow-sm border border-slate-200">
+                                    <div class="flex items-center justify-between mb-5">
+                                        <h3 class="font-bold flex items-center gap-2"><i data-lucide="users" class="text-blue-500"></i> Siswa</h3>
+                                        <button id="toggle-bulk" class="text-[10px] bg-indigo-50 text-indigo-600 px-3 py-1.5 rounded-lg font-bold">Edit Nama</button>
+                                    </div>
+                                    <div id="student-view" class="flex flex-wrap gap-2 max-h-48 overflow-y-auto p-3 bg-slate-50 rounded-2xl border border-slate-100 custom-scrollbar"></div>
+                                    <div id="bulk-edit-view" class="hidden space-y-4">
+                                        <textarea id="bulk-input" placeholder="Nama per baris..." class="w-full h-40 p-3 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium outline-none focus:ring-2 focus:ring-blue-500"></textarea>
+                                        <button id="save-bulk" class="w-full py-3 bg-blue-600 text-white rounded-xl text-sm font-bold shadow-md hover:bg-blue-700">Simpan Nama</button>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Input Pelanggaran -->
+                            <div class="lg:col-span-8 space-y-6">
+                                <div class="bg-white p-8 rounded-3xl shadow-sm border border-slate-200">
+                                    <h3 class="font-bold text-xl mb-6 flex items-center gap-2"><i data-lucide="plus-circle" class="text-red-500"></i> Catat Kasus</h3>
+                                    <form id="violation-form" class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                                        <div class="space-y-4">
+                                            <select id="input-student" class="w-full p-3.5 bg-slate-50 rounded-xl border border-slate-200 text-sm font-bold" required>
+                                                <option value="">-- Pilih Siswa --</option>
+                                            </select>
+                                            <select id="input-category" class="w-full p-3.5 bg-slate-50 rounded-xl border border-slate-200 text-sm font-bold" required>
+                                                <option value="">-- Pilih Kategori --</option>
+                                            </select>
+                                        </div>
+                                        <div class="space-y-4">
+                                            <input type="date" id="input-date" class="w-full p-3.5 bg-slate-50 rounded-xl border border-slate-200 text-sm font-bold" required>
+                                            <select id="input-type" class="w-full p-3.5 bg-slate-50 rounded-xl border border-slate-200 text-sm font-bold" required disabled>
+                                                <option value="">-- Pilih Jenis --</option>
+                                            </select>
+                                        </div>
+                                        <input id="input-handling" placeholder="Tindakan yang diambil..." class="md:col-span-1 w-full p-3.5 bg-slate-50 rounded-xl border border-slate-200 text-sm font-medium" required>
+                                        <input id="input-notes" placeholder="Keterangan Tambahan (Opsional)" class="md:col-span-1 w-full p-3.5 bg-slate-50 rounded-xl border border-slate-200 text-sm font-medium">
+                                        
+                                        <button type="submit" class="md:col-span-2 bg-slate-900 hover:bg-black text-white font-extrabold py-4 rounded-xl shadow-xl flex items-center justify-center gap-3 btn-hover">
+                                            <i data-lucide="save" class="w-5 h-5"></i> Simpan Catatan
+                                        </button>
+                                    </form>
+                                </div>
+                                <div id="violation-list" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="section-dashboard" class="hidden space-y-8">
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                        <div class="bg-white p-8 rounded-3xl border border-slate-200 shadow-sm">
+                            <p class="text-[11px] font-black text-slate-400 uppercase tracking-widest">Total Kasus</p>
+                            <h3 id="dash-total" class="text-5xl font-black text-blue-600">0</h3>
+                        </div>
+                        <div class="bg-blue-600 p-8 rounded-3xl shadow-xl text-white">
+                            <p class="text-[11px] font-black text-blue-200 uppercase tracking-widest">Terbaik</p>
+                            <h3 id="dash-best" class="text-2xl font-black">-</h3>
+                        </div>
+                        <div class="bg-white p-8 rounded-3xl border border-slate-200 shadow-sm">
+                            <p class="text-[11px] font-black text-slate-400 uppercase tracking-widest">Tahun Ajaran</p>
+                            <h3 id="dash-year" class="text-2xl font-black text-slate-800">-</h3>
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                        <div class="bg-white p-8 rounded-3xl border border-slate-200 shadow-sm h-80"><canvas id="chart-classes"></canvas></div>
+                        <div class="bg-white p-8 rounded-3xl border border-slate-200 shadow-sm h-80"><canvas id="chart-categories"></canvas></div>
+                    </div>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <script>
+        // Data State
+        let db = {
+            students: {},
+            violations: []
+        };
+
+        let activeRombel = null;
+        let charts = { classes: null, categories: null };
+
+        const categoriesList = {
+            "Kedisiplinan & Aturan Sekolah": [
+                "Terlambat masuk sekolah",
+                "Tidak memakai seragam atau atribut yang sesuai",
+                "Tidak mengerjakan piket kelas atau tugas",
+                "Meninggalkan barang sembarangan",
+                "Tidur di kelas atau mengerjakan tugas lain saat KBM",
+                "Keluar kelas tanpa izin",
+                "Yang lain"
+            ],
+            "Perilaku & Sikap": [
+                "Berbicara atau ngobrol saat upacara",
+                "Bertengkar, berkelahi, atau melakukan intimidasi/bullying",
+                "Berperilaku kurang sopan kepada manajemen/guru/staff",
+                "Yang lain"
+            ],
+            "Perusakan & Kepemilikan Barang": [
+                "Mencoret-coret dinding, meja, atau properti sekolah",
+                "Merusak atau menghilangkan barang milik sekolah/guru/teman",
+                "Mencuri barang milik sekolah/guru/teman",
+                "Yang lain"
+            ]
+        };
+
+        const refreshIcons = () => { if(window.lucide) window.lucide.createIcons(); };
+        
+        const loadCache = () => {
+            const saved = localStorage.getItem('binaSiswaDB');
+            if(saved) db = JSON.parse(saved);
+        };
+
+        const saveCache = () => {
+            localStorage.setItem('binaSiswaDB', JSON.stringify(db));
+        };
+
+        window.onload = () => {
+            loadCache();
+            setupYears();
+            setupClassButtons();
+            setupForm();
+            refreshIcons();
+        };
+
+        function setupYears() {
+            const select = document.getElementById('year-select');
+            for (let y = 2025; y <= 2030; y++) {
+                const opt = document.createElement('option');
+                opt.value = `${y}/${y+1}`; opt.textContent = `${y}/${y+1}`;
+                select.appendChild(opt);
+            }
+        }
+
+        function setupClassButtons() {
+            const container = document.getElementById('class-buttons');
+            [1,2,3,4,5,6].forEach(num => {
+                const b = document.createElement('button');
+                b.className = "px-6 py-3 rounded-2xl font-bold bg-white border border-slate-200 text-slate-600 hover:border-blue-400 btn-hover";
+                b.textContent = `Kelas ${num}`;
+                b.onclick = () => {
+                    document.querySelectorAll('#class-buttons button').forEach(el => el.className = "px-6 py-3 rounded-2xl font-bold bg-white border border-slate-200 text-slate-600");
+                    b.className = "px-6 py-3 rounded-2xl font-bold bg-blue-600 text-white shadow-lg";
+                    showRombels(num);
+                };
+                container.appendChild(b);
+            });
+        }
+
+        function showRombels(num) {
+            const container = document.getElementById('rombel-buttons');
+            document.getElementById('rombel-container').classList.remove('hidden');
+            container.innerHTML = '';
+            ['A','B','C','D','E','F','G'].forEach(chr => {
+                const b = document.createElement('button');
+                b.className = "w-12 h-12 flex items-center justify-center rounded-xl font-bold border border-slate-200 bg-white text-slate-500 hover:bg-slate-50 btn-hover";
+                b.textContent = chr;
+                b.onclick = () => {
+                    document.querySelectorAll('#rombel-buttons button').forEach(el => el.className = "w-12 h-12 flex items-center justify-center rounded-xl font-bold border border-slate-200 bg-white text-slate-500");
+                    b.className = "w-12 h-12 flex items-center justify-center rounded-xl font-black bg-slate-900 text-white shadow-lg";
+                    activeRombel = `${num}${chr}`;
+                    document.getElementById('content-area').classList.remove('hidden');
+                    renderStudents();
+                    renderViolations();
+                };
+                container.appendChild(b);
+            });
+        }
+
+        function renderStudents() {
+            const yearKey = document.getElementById('year-select').value.replace('/','_');
+            const key = `${yearKey}_${activeRombel}`;
+            const list = db.students[key] || [];
+            
+            const select = document.getElementById('input-student');
+            select.innerHTML = '<option value="">-- Pilih Siswa --</option>';
+            list.forEach(s => {
+                const o = document.createElement('option'); o.value = s; o.textContent = s;
+                select.appendChild(o);
+            });
+
+            document.getElementById('student-view').innerHTML = list.map(s => 
+                `<span class="px-3 py-1 bg-white border border-slate-200 rounded-lg text-[10px] font-bold">${s}</span>`
+            ).join('') || '<p class="text-[10px] text-slate-400 p-2">Belum ada siswa.</p>';
+        }
+
+        function renderViolations() {
+            const year = document.getElementById('year-select').value;
+            const filtered = db.violations.filter(v => v.rombel === activeRombel && v.year === year);
+            
+            document.getElementById('violation-list').innerHTML = filtered.slice(-6).reverse().map(v => `
+                <div class="bg-white p-5 rounded-3xl border border-slate-100 shadow-sm">
+                    <div class="flex justify-between mb-2">
+                        <span class="text-[9px] font-black text-blue-500 uppercase">${v.category}</span>
+                        <span class="text-[9px] font-bold text-slate-400">${v.date}</span>
+                    </div>
+                    <h4 class="font-bold text-sm text-slate-900">${v.studentName}</h4>
+                    <p class="text-[11px] text-slate-500 mt-1">${v.violationType}</p>
+                    ${v.notes ? `<p class="text-[10px] bg-slate-50 p-2 rounded-lg mt-2 text-slate-400 italic">"${v.notes}"</p>` : ''}
+                    <div class="mt-3 pt-3 border-t flex items-center gap-1.5">
+                        <i data-lucide="shield" class="w-3 h-3 text-emerald-500"></i>
+                        <span class="text-[10px] font-bold text-emerald-600">${v.handling}</span>
+                    </div>
+                </div>
+            `).join('') || '<p class="text-sm text-slate-400 col-span-2 text-center py-10">Belum ada catatan.</p>';
+            refreshIcons();
+        }
+
+        function setupForm() {
+            const catSelect = document.getElementById('input-category');
+            catSelect.innerHTML = '<option value="">-- Pilih Kategori --</option>';
+            Object.keys(categoriesList).forEach(cat => {
+                const o = document.createElement('option'); o.value = cat; o.textContent = cat;
+                catSelect.appendChild(o);
+            });
+
+            catSelect.onchange = (e) => {
+                const list = categoriesList[e.target.value] || [];
+                const t = document.getElementById('input-type');
+                t.innerHTML = '<option value="">-- Pilih Jenis --</option>';
+                t.disabled = !list.length;
+                list.forEach(i => {
+                    const o = document.createElement('option'); o.value = i; o.textContent = i;
+                    t.appendChild(o);
+                });
+            };
+
+            document.getElementById('violation-form').onsubmit = (e) => {
+                e.preventDefault();
+                const newV = {
+                    studentName: document.getElementById('input-student').value,
+                    category: document.getElementById('input-category').value,
+                    violationType: document.getElementById('input-type').value,
+                    date: document.getElementById('input-date').value,
+                    handling: document.getElementById('input-handling').value,
+                    notes: document.getElementById('input-notes').value,
+                    year: document.getElementById('year-select').value,
+                    rombel: activeRombel,
+                    ts: Date.now()
+                };
+                db.violations.push(newV);
+                saveCache();
+                renderViolations();
+                e.target.reset();
+                document.getElementById('input-date').valueAsDate = new Date();
+                document.getElementById('input-type').disabled = true;
+            };
+        }
+
+        // Export to Spreadsheet (Excel)
+        document.getElementById('btn-export-excel').onclick = () => {
+            if (db.violations.length === 0) {
+                alert("Tidak ada data pelanggaran untuk diekspor.");
+                return;
+            }
+
+            // Transform data for Excel
+            const excelData = db.violations.map(v => ({
+                "Tahun Ajaran": v.year,
+                "Rombel": v.rombel,
+                "Nama Siswa": v.studentName,
+                "Kategori": v.category,
+                "Jenis Pelanggaran": v.violationType,
+                "Tanggal": v.date,
+                "Tindakan/Handling": v.handling,
+                "Keterangan": v.notes || "-"
+            }));
+
+            const worksheet = XLSX.utils.json_to_sheet(excelData);
+            const workbook = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(workbook, worksheet, "Data Pelanggaran");
+
+            // Format column widths
+            const wscols = [
+                {wch: 15}, {wch: 10}, {wch: 25}, {wch: 30}, {wch: 40}, {wch: 15}, {wch: 40}, {wch: 40}
+            ];
+            worksheet['!cols'] = wscols;
+
+            XLSX.writeFile(workbook, `Rekap_BinaSiswa_${new Date().toISOString().split('T')[0]}.xlsx`);
+        };
+
+        document.getElementById('login-form').onsubmit = (e) => {
+            e.preventDefault();
+            if(document.getElementById('password-input').value === 'ahsanulamala') {
+                document.getElementById('login-screen').classList.add('hidden');
+                document.getElementById('main-screen').classList.remove('hidden');
+                refreshIcons();
+            } else {
+                document.getElementById('login-error').classList.remove('hidden');
+            }
+        };
+
+        document.getElementById('toggle-password-btn').onclick = () => {
+            const inp = document.getElementById('password-input');
+            const ico = document.getElementById('toggle-icon');
+            const isPass = inp.type === 'password';
+            inp.type = isPass ? 'text' : 'password';
+            ico.setAttribute('data-lucide', isPass ? 'eye-off' : 'eye');
+            refreshIcons();
+        };
+
+        document.getElementById('toggle-bulk').onclick = () => {
+            const h = document.getElementById('bulk-edit-view').classList.toggle('hidden');
+            document.getElementById('student-view').classList.toggle('hidden', !h);
+            if(!h) {
+                const yearKey = document.getElementById('year-select').value.replace('/','_');
+                const key = `${yearKey}_${activeRombel}`;
+                document.getElementById('bulk-input').value = (db.students[key] || []).join('\n');
+            }
+        };
+
+        document.getElementById('save-bulk').onclick = () => {
+            const yearKey = document.getElementById('year-select').value.replace('/','_');
+            const key = `${yearKey}_${activeRombel}`;
+            const list = document.getElementById('bulk-input').value.split('\n').map(n => n.trim()).filter(n => n);
+            db.students[key] = list;
+            saveCache();
+            renderStudents();
+            document.getElementById('toggle-bulk').click();
+        };
+
+        document.getElementById('tab-input').onclick = () => {
+            document.getElementById('section-input').classList.remove('hidden');
+            document.getElementById('section-dashboard').classList.add('hidden');
+            document.getElementById('tab-input').classList.add('tab-active');
+            document.getElementById('tab-dashboard').classList.remove('tab-active');
+        };
+
+        document.getElementById('tab-dashboard').onclick = () => {
+            document.getElementById('section-dashboard').classList.remove('hidden');
+            document.getElementById('section-input').classList.add('hidden');
+            document.getElementById('tab-dashboard').classList.add('tab-active');
+            document.getElementById('tab-input').classList.remove('tab-active');
+            updateDashboard();
+        };
+
+        function updateDashboard() {
+            const year = document.getElementById('year-select').value;
+            const currentV = db.violations.filter(v => v.year === year);
+            
+            document.getElementById('dash-total').textContent = currentV.length;
+            document.getElementById('dash-year').textContent = year;
+            
+            const rombelCounts = {};
+            currentV.forEach(v => rombelCounts[v.rombel] = (rombelCounts[v.rombel] || 0) + 1);
+            const sorted = Object.entries(rombelCounts).sort((a,b) => a[1] - b[1]);
+            document.getElementById('dash-best').textContent = sorted[0] ? `Rombel ${sorted[0][0]}` : "Semua Tertib";
+
+            if (charts.classes) charts.classes.destroy();
+            charts.classes = new Chart(document.getElementById('chart-classes'), {
+                type: 'bar',
+                data: {
+                    labels: Object.keys(rombelCounts),
+                    datasets: [{ label: 'Kasus', data: Object.values(rombelCounts), backgroundColor: '#6366f1' }]
+                },
+                options: { maintainAspectRatio: false, plugins: { title: { display: true, text: 'Kasus per Rombel' } } }
+            });
+
+            const catCounts = {};
+            currentV.forEach(v => catCounts[v.category] = (catCounts[v.category] || 0) + 1);
+            if (charts.categories) charts.categories.destroy();
+            charts.categories = new Chart(document.getElementById('chart-categories'), {
+                type: 'doughnut',
+                data: {
+                    labels: Object.keys(catCounts),
+                    datasets: [{ data: Object.values(catCounts), backgroundColor: ['#f43f5e','#f59e0b','#10b981'] }]
+                },
+                options: { maintainAspectRatio: false, plugins: { title: { display: true, text: 'Kategori Kasus' } } }
+            });
+        }
+
+        document.getElementById('logout-btn').onclick = () => location.reload();
+        document.getElementById('input-date').valueAsDate = new Date();
+    </script>
+</body>
+</html>
